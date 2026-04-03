@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>E-Commerce ML Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  /* Foundation / background */
+  --bg:#f8f9fa;
+  --surface:#ffffff;
+  --card:#ffffff;
+  --card2:#f0f2f7;
+
+  /* Primary behavioural palette */
+  --accent:#3b86d1;   /* trust blue: nav + core metrics */
+  --accent2:#21bf06;  /* success green */
+  --accent3:#ff4d6b;  /* urgency red */
+  --accent4:#ffde73;  /* warning yellow */
+
+  /* Text + neutrals */
+  --text:#181824;
+  --muted:#6c7293;
+  --border:#e0e3ee;
+
+  /* Shadows tuned to blue */
+  --shadow:0 2px 12px rgba(59,134,209,.08);
+  --shadow-lg:0 8px 32px rgba(59,134,209,.16);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;
+    display:flex;align-items:center;justify-content:space-between;height:64px;
+    position:sticky;top:0;z-index:100;box-shadow:var(--shadow);}
+.nav-logo{font-size:1.1rem;font-weight:800;color:var(--accent);display:flex;align-items:center;gap:8px;}
+.nav-logo span{background:var(--accent);color:#fff;border-radius:8px;padding:4px 8px;font-size:.8rem;}
+.nav-tabs{display:flex;gap:4px;}
+.nav-tab{padding:8px 16px;border:none;background:transparent;color:var(--muted);cursor:pointer;
+         border-radius:8px;font-size:.85rem;font-weight:500;transition:all .2s;}
+.nav-tab:hover{background:var(--bg);}
+.nav-tab.active{background:var(--accent);color:#fff;}
+.nav-badge{background:var(--accent3);color:#fff;font-size:.6rem;padding:2px 5px;border-radius:6px;margin-left:3px;}
+.page{display:none;padding:2rem;max-width:1400px;margin:0 auto;}
+.page.active{display:block;}
+.hero{background:linear-gradient(135deg,#3b86d1,#4e9df0 50%,#21bf06);border-radius:20px;
+      padding:2.5rem 2rem;text-align:center;margin-bottom:1.5rem;color:#fff;}
+.hero h1{font-size:2rem;font-weight:800;margin-bottom:.4rem;}
+.hero p{opacity:.88;font-size:.95rem;}
+.hero-chips{display:flex;gap:8px;justify-content:center;margin-top:1rem;flex-wrap:wrap;}
+.hero-chip{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);
+           border-radius:20px;padding:4px 14px;font-size:.78rem;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1rem;margin:1rem 0;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+           padding:1.2rem 1.4rem;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
+.stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.stat-icon{font-size:1.5rem;margin-bottom:.4rem;}
+.stat-icon:empty{display:none;}
+.stat-label{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600;}
+.stat-value{font-size:1.65rem;font-weight:800;margin:.2rem 0;}
+.stat-sub{font-size:.75rem;color:var(--muted);}
+.c-purple{color:var(--accent);}.c-green{color:var(--accent2);}.c-red{color:var(--accent3);}.c-yellow{color:var(--accent4);}
+.section-title{font-size:.95rem;font-weight:700;margin:1.5rem 0 .8rem;display:flex;align-items:center;gap:.5rem;}
+.section-title::after{content:'';flex:1;height:2px;background:var(--border);margin-left:.4rem;}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:1rem;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;box-shadow:var(--shadow);}
+.chart-card h3{font-size:.88rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:6px;}
+.chart-wrap{position:relative;height:240px;}
+.chart-wrap-tall{position:relative;height:290px;}
+.models-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:1rem;}
+.model-card{background:var(--surface);border:2px solid var(--border);border-radius:16px;
+            padding:1.5rem;box-shadow:var(--shadow);transition:all .2s;}
+.model-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);}
+.model-card.best{border-color:var(--accent2);box-shadow:0 4px 20px rgba(0,184,150,.18);}
+.model-card h3{font-size:.9rem;font-weight:700;margin-bottom:.8rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.best-badge{background:linear-gradient(135deg,var(--accent2),#4ade80);color:#fff;font-size:.62rem;font-weight:700;padding:3px 8px;border-radius:6px;}
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:.35rem 0;
+            border-bottom:1px solid var(--border);font-size:.83rem;color:var(--muted);}
+.metric-row:last-child{border:none;}
+.metric-row .val{font-weight:700;color:var(--text);}
+.bar-mini{height:5px;border-radius:3px;background:var(--bg);margin-top:3px;}
+.bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.roc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;}
+.roc-tab{padding:6px 13px;border:1px solid var(--border);background:var(--bg);color:var(--muted);
+         border-radius:8px;cursor:pointer;font-size:.78rem;font-weight:500;transition:all .2s;}
+.roc-tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.cm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:185px;}
+.cm-cell{padding:11px;border-radius:10px;text-align:center;}
+.cm-tn{background:#e7f1fb;}.cm-fp{background:#ffe5ea;}.cm-fn{background:#fff7df;}.cm-tp{background:#e7f9ea;}
+.cm-cell .lbl{font-size:.63rem;color:var(--muted);font-weight:600;margin-bottom:2px;}
+.cm-cell .val{font-size:1.15rem;font-weight:800;}
+.cm-section{display:flex;align-items:flex-start;gap:1.5rem;flex-wrap:wrap;padding:.5rem 0;}
+.cm-select{padding:7px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;font-size:.82rem;cursor:pointer;}
+.cm-legend{font-size:.74rem;color:var(--muted);line-height:2.1;}
+.funnel{display:flex;flex-direction:column;gap:10px;padding:.5rem 0;}
+.funnel-step{display:flex;align-items:center;gap:1rem;}
+.funnel-label{width:72px;font-size:.78rem;color:var(--muted);font-weight:600;}
+.funnel-bar-wrap{flex:1;background:var(--bg);border-radius:6px;height:30px;overflow:hidden;}
+.funnel-bar{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:10px;font-size:.78rem;font-weight:700;color:#fff;}
+.funnel-pct{width:50px;text-align:right;font-size:.8rem;font-weight:700;color:var(--muted);}
+.fi-row{display:flex;align-items:center;gap:.8rem;margin-bottom:.55rem;}
+.fi-name{width:130px;font-size:.78rem;color:var(--muted);text-align:right;font-weight:500;}
+.fi-bar-wrap{flex:1;background:var(--bg);border-radius:4px;height:13px;}
+.fi-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.fi-val{width:40px;font-size:.73rem;color:var(--muted);}
+
+/* ===== PREDICT ===== */
+.predict-hero{background:linear-gradient(135deg,#3b86d1,#4e9df0);border-radius:20px;
+              padding:2rem;color:#fff;text-align:center;margin-bottom:1.5rem;}
+.predict-hero h2{font-size:1.4rem;font-weight:800;margin-bottom:.4rem;}
+.predict-hero p{opacity:.88;font-size:.88rem;}
+.search-box{background:var(--surface);border-radius:16px;padding:1.8rem;
+            box-shadow:var(--shadow-lg);border:1px solid var(--border);margin-bottom:1.5rem;}
+.search-box label{display:block;font-weight:700;margin-bottom:.6rem;font-size:.88rem;}
+.search-row{display:flex;gap:.8rem;}
+.search-input{flex:1;padding:13px 16px;border:2px solid var(--border);border-radius:12px;
+              font-size:.9rem;font-family:monospace;color:var(--text);background:var(--bg);outline:none;transition:border .2s;}
+.search-input:focus{border-color:var(--accent);}
+.btn-search{padding:13px 22px;background:var(--accent);color:#fff;border:none;border-radius:12px;
+            font-size:.88rem;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.btn-search:hover{background:#4a44d4;}
+.btn-search:disabled{opacity:.6;cursor:not-allowed;}
+.sample-ids{margin-top:.8rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;}
+.sample-label{font-size:.76rem;color:var(--muted);font-weight:600;}
+#dataset-sessions-box{margin-top:.25rem;}
+#dataset-sessions-list{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;}
+.sample-chip{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px 10px;
+             font-size:.7rem;font-family:monospace;cursor:pointer;color:var(--accent);font-weight:500;transition:all .2s;}
+.sample-chip:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.session-result{display:none;}
+.session-result.show{display:block;}
+.result-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:1.2rem;}
+.session-summary{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;box-shadow:var(--shadow);}
+.session-summary h3{font-size:.9rem;font-weight:700;margin-bottom:1rem;}
+.summary-row{display:flex;justify-content:space-between;align-items:center;
+             padding:.42rem 0;border-bottom:1px solid var(--border);font-size:.83rem;}
+.summary-row:last-child{border:none;}
+.summary-row .slabel{color:var(--muted);}
+.summary-row .sval{font-weight:700;}
+.timeline{display:flex;gap:5px;flex-wrap:wrap;margin-top:.7rem;}
+.ev-chip{padding:3px 9px;border-radius:7px;font-size:.72rem;font-weight:600;}
+.ev-view{background:#eef2ff;color:var(--accent);}
+.ev-cart{background:#fffbeb;color:var(--accent4);}
+.ev-purchase{background:#ecfdf5;color:var(--accent2);}
+.pred-result-card{background:var(--surface);border:2px solid var(--border);border-radius:16px;
+                  padding:1.5rem;box-shadow:var(--shadow);transition:border .4s,box-shadow .4s;}
+.pred-result-card.purchased{border-color:var(--accent2);box-shadow:0 4px 24px rgba(0,184,150,.2);}
+.pred-result-card.not-purchased{border-color:var(--accent3);box-shadow:0 4px 24px rgba(255,92,92,.15);}
+.pred-header{display:flex;align-items:center;gap:.8rem;margin-bottom:1.2rem;}
+.pred-icon{font-size:2.2rem;}
+.pred-title{font-size:1.05rem;font-weight:800;}
+.pred-sub{font-size:.8rem;color:var(--muted);}
+.prob-circle-wrap{text-align:center;padding:1rem 0;}
+.prob-circle{width:130px;height:130px;border-radius:50%;margin:0 auto;display:flex;
+             flex-direction:column;align-items:center;justify-content:center;
+             font-size:1.9rem;font-weight:900;border:8px solid var(--bg);}
+.prob-circle.high{background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:var(--accent2);border-color:#a7f3d0;}
+.prob-circle.low{background:linear-gradient(135deg,#fff5f5,#fee2e2);color:var(--accent3);border-color:#fecaca;}
+.prob-circle .plbl{font-size:.6rem;font-weight:600;color:var(--muted);margin-top:1px;}
+.prob-bar-section{margin:1rem 0;}
+.prob-bar-wrap{background:var(--bg);border-radius:8px;height:12px;overflow:hidden;margin-top:.4rem;}
+.prob-bar{height:100%;border-radius:8px;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.prob-bar.high{background:linear-gradient(90deg,var(--accent2),#34d399);}
+.prob-bar.low{background:linear-gradient(90deg,var(--accent3),#f87171);}
+.insights{margin-top:.8rem;}
+.insight-item{display:flex;align-items:flex-start;gap:.6rem;padding:.65rem;
+              background:var(--bg);border-radius:10px;margin-bottom:.45rem;font-size:.8rem;}
+.insight-icon{font-size:.95rem;margin-top:1px;}
+.insight-text{color:var(--text);line-height:1.5;}
+.insight-text b{color:var(--accent);}
+.prod-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:.6rem;}
+.prod-table th{text-align:left;padding:.45rem .6rem;color:var(--muted);font-size:.7rem;
+               text-transform:uppercase;letter-spacing:.04em;background:var(--bg);}
+.prod-table td{padding:.45rem .6rem;border-bottom:1px solid var(--border);}
+.model-badge{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--border);
+             border-radius:8px;padding:5px 10px;font-size:.76rem;color:var(--muted);margin-top:.7rem;}
+.model-badge b{color:var(--accent);}
+.not-found{text-align:center;padding:2.5rem;background:var(--surface);border-radius:16px;border:1px solid var(--border);}
+.not-found .nfi{font-size:2.5rem;margin-bottom:.8rem;}
+.not-found h3{color:var(--text);margin-bottom:.4rem;}
+.not-found p{color:var(--muted);font-size:.85rem;}
+.loading{text-align:center;padding:2.5rem;color:var(--muted);}
+.spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);
+         border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 1rem;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@media(max-width:768px){
+  .result-grid{grid-template-columns:1fr;}
+  .charts-grid{grid-template-columns:1fr;}
+  .nav-tab{padding:6px 10px;font-size:.78rem;}
+  .page{padding:1rem;}
+  .hero h1{font-size:1.4rem;}
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-logo">E-Commerce ML Analytics</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('overview',this)">Overview</button>
+    <button class="nav-tab" onclick="showPage('behavior',this)">Behavior</button>
+    <button class="nav-tab" onclick="showPage('models',this)">Models<span class="nav-badge">4</span></button>
+    <button class="nav-tab" onclick="showPage('predict',this)">Predict</button>
+  </div>
+</nav>
+
+<!-- OVERVIEW -->
+<div class="page active" id="page-overview">
+  <div class="hero">
+    <h1>E-Commerce User Behavior Analysis</h1>
+    <p>ML-powered purchase prediction, behavior analytics, real-time session insights</p>
+    <div class="hero-chips">
+      <span class="hero-chip">49,999 Events</span>
+      <span class="hero-chip">4 ML Models</span>
+      <span class="hero-chip">F1-Score Selection</span>
+      <span class="hero-chip">Session ID Search</span>
+    </div>
+  </div>
+  <div id="stat-cards" class="stats-grid"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+  <div class="section-title">Event Distribution & Conversion Funnel</div>
+  <div class="charts-grid">
+    <div class="chart-card"><h3>Event Type Distribution</h3><div class="chart-wrap"><canvas id="chartEventDist"></canvas></div></div>
+    <div class="chart-card"><h3>Sales Conversion Funnel</h3><div id="funnelChart" style="padding:.5rem 0;"></div></div>
+  </div>
+  <div class="section-title">Price Distribution</div>
+  <div class="charts-grid">
+    <div class="chart-card" style="grid-column:span 2;"><h3>Events by Price Range</h3><div class="chart-wrap"><canvas id="chartPrice"></canvas></div></div>
+  </div>
+</div>
+
+<!-- BEHAVIOR -->
+<div class="page" id="page-behavior">
+  <div class="section-title">Brand & Category Analysis</div>
+  <div class="charts-grid">
+    <div class="chart-card"><h3>Top Brands by Activity</h3><div class="chart-wrap-tall"><canvas id="chartBrands"></canvas></div></div>
+    <div class="chart-card"><h3>Product Category Share</h3><div class="chart-wrap-tall"><canvas id="chartCategories"></canvas></div></div>
+  </div>
+  <div class="section-title">Temporal Shopping Patterns</div>
+  <div class="charts-grid">
+    <div class="chart-card" style="grid-column:span 2;"><h3>Hourly Activity Pattern</h3><div class="chart-wrap"><canvas id="chartHourly"></canvas></div></div>
+  </div>
+</div>
+
+<!-- MODELS -->
+<div class="page" id="page-models">
+  <div class="section-title">Model Performance Comparison</div>
+  <div id="model-cards" class="models-grid"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+  <div class="section-title">ROC Curves</div>
+  <div class="chart-card">
+    <div class="roc-tabs" id="roc-tabs"></div>
+    <div class="chart-wrap-tall"><canvas id="chartROC"></canvas></div>
+  </div>
+  <div class="section-title">Confusion Matrix</div>
+  <div class="chart-card">
+    <div class="cm-section">
+      <select class="cm-select" id="cm-select" onchange="renderCM()">
+        <option>Logistic Regression</option><option>Decision Tree</option>
+        <option>Random Forest</option><option>Neural Network</option>
+      </select>
+      <div class="cm-grid" id="cm-grid"></div>
+      <div class="cm-legend" id="cm-legend"></div>
+    </div>
+  </div>
+  <div class="section-title">Feature Importance (Random Forest)</div>
+  <div class="chart-card"><div id="fi-chart"></div></div>
+</div>
+
+<!-- PREDICT -->
+<div class="page" id="page-predict">
+  <div class="predict-hero">
+    <h2>Session-Based Purchase Prediction</h2>
+  </div>
+  <div class="search-box">
+    <label>Session ID</label>
+    <div class="search-row">
+      <input class="search-input" id="session-input" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Enter session ID (minimum 6 characters)"/>
+      <button class="btn-search" id="btn-search" onclick="searchSession()">Analyze</button>
+    </div>
+    <div class="sample-ids">
+      <span class="sample-chip" onclick="fillAndSearch('e6b7ce9b-1938-4e20-976c-8b4163aea11d')">Purchase session</span>
+      <span class="sample-chip" onclick="fillAndSearch('4d3b30da-a5e4-49df-b1a8-ba5943f1dd33')">View-only session</span>
+      <span class="sample-chip" onclick="fillAndSearch('4d76d6d3-fff5-4880-8327-e9e57b618e0e')">High-activity session</span>
+    </div>
+    <div class="sample-ids" id="dataset-sessions-box" style="display:none;">
+      <span class="sample-label">Session IDs from data:</span>
+      <div id="dataset-sessions-list"></div>
+    </div>
+  </div>
+  <div id="search-loading" style="display:none;" class="loading"><div class="spinner"></div>Analyzing session...</div>
+  <div id="search-error" style="display:none;"></div>
+  <div class="session-result" id="session-result"></div>
+</div>
+
+<script>
+let EDA=null,RESULTS=null;
+const COLORS=['#3b86d1','#21bf06','#ff4d6b','#ffde73','#6c7293','#4ade80','#f87171','#60a5fa'];
+
+async function safeFetch(url, options={}){
+  try{
+    const res = await fetch(url, options);
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }catch(e){
+    console.error("API Error:", url, e.message);
+    return null;
+  }
+}
+
+function showPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+const mkChart=(id,type,labels,datasets,extra={})=>{
+  const ctx=document.getElementById(id);
+  if(!ctx) return;
+
+  if(ctx._chart){
+    ctx._chart.destroy();
+  }
+
+  ctx._chart=new Chart(ctx,{
+    type,
+    data:{labels,datasets},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#6b7280'}}},
+      ...extra
+    }
+  });
+};
+
+async function loadEDA(){
+  const data = await safeFetch('/api/eda');
+  if(!data){
+    document.getElementById('stat-cards').innerHTML="<p>Failed to load data</p>";
+    return;
+  }
+  EDA=data;
+  renderStatCards();renderEventDist();renderFunnel();renderPrice();
+  renderBrands();renderCategories();renderHourly();
+}
+
+async function loadResults(){
+  const data = await safeFetch('/api/results');
+  if(!data) return;
+  RESULTS=data;
+  renderModelCards();renderROC('Logistic Regression');renderCM();renderFI();
+}
+
+async function loadSampleSessions(){
+  const box=document.getElementById('dataset-sessions-box');
+  const list=document.getElementById('dataset-sessions-list');
+  if(!box||!list) return;
+  const data=await safeFetch('/api/sample_sessions?limit=15');
+  list.innerHTML='';
+  if(!data||!data.sessions||!data.sessions.length){
+    box.style.display='none';
+    return;
+  }
+  box.style.display='flex';
+  data.sessions.forEach(id=>{
+    const chip=document.createElement('span');
+    chip.className='sample-chip';
+    chip.textContent=id.length>32?id.slice(0,30)+'…':id;
+    chip.title=id;
+    chip.onclick=()=>fillAndSearch(id);
+    list.appendChild(chip);
+  });
+}
+
+function renderStatCards(){
+  document.getElementById('stat-cards').innerHTML=`
+    <div class="stat-card"><div class="stat-icon"></div><div class="stat-label">Total Events</div><div class="stat-value c-purple">${EDA.total_events.toLocaleString()}</div><div class="stat-sub">Clickstream records</div></div>
+    <div class="stat-card"><div class="stat-icon"></div><div class="stat-label">Unique Users</div><div class="stat-value c-green">${EDA.total_users.toLocaleString()}</div><div class="stat-sub">Active shoppers</div></div>
+    <div class="stat-card"><div class="stat-icon"></div><div class="stat-label">Sessions</div><div class="stat-value c-yellow">${EDA.total_sessions.toLocaleString()}</div><div class="stat-sub">User sessions</div></div>
+    <div class="stat-card"><div class="stat-icon"></div><div class="stat-label">Purchases</div><div class="stat-value c-red">${EDA.funnel.Purchases.toLocaleString()}</div><div class="stat-sub">Completed orders</div></div>
+    <div class="stat-card"><div class="stat-icon"></div><div class="stat-label">Purchase Rate</div><div class="stat-value c-green">${EDA.purchase_rate}%</div><div class="stat-sub">Session conversion</div></div>`;
+}
+function renderEventDist(){
+  const d=EDA.event_dist;
+  mkChart('chartEventDist','doughnut',Object.keys(d),
+    [{data:Object.values(d),backgroundColor:['#3b86d1','#21bf06','#ff4d6b'],borderWidth:3,borderColor:'#fff'}],
+    {plugins:{legend:{position:'bottom',labels:{color:'#6b7280'}}}});
+}
+function renderFunnel(){
+  const f=EDA.funnel,max=f.Views,cols=['#3b86d1','#ffde73','#21bf06'];
+  document.getElementById('funnelChart').innerHTML='<div class="funnel">'+
+    Object.entries(f).map(([k,v],i)=>{const p=Math.round(v/max*100);return`
+    <div class="funnel-step"><div class="funnel-label">${k}</div>
+    <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:${p}%;background:${cols[i]};">${v.toLocaleString()}</div></div>
+    <div class="funnel-pct">${p}%</div></div>`;}).join('')+'</div>';
+}
+function renderPrice(){
+  const d=EDA.price_dist;
+  mkChart('chartPrice','bar',Object.keys(d),
+    [{label:'Events',data:Object.values(d),backgroundColor:'rgba(59,134,209,.8)',borderRadius:8,borderSkipped:false}]);
+}
+function renderBrands(){
+  const d=EDA.top_brands;
+  mkChart('chartBrands','bar',Object.keys(d),
+    [{label:'Events',data:Object.values(d),backgroundColor:Object.keys(d).map((_,i)=>COLORS[i%COLORS.length]),borderRadius:6}],
+    {indexAxis:'y'});
+}
+function renderCategories(){
+  const d=EDA.top_categories;
+  mkChart('chartCategories','doughnut',Object.keys(d),
+    [{data:Object.values(d),backgroundColor:COLORS,borderWidth:3,borderColor:'#fff'}],
+    {plugins:{legend:{position:'bottom',labels:{color:'#6b7280'}}}});
+}
+function renderHourly(){
+  const d=EDA.hourly_activity,labels=Array.from({length:24},(_,i)=>i+'h');
+  mkChart('chartHourly','line',labels,
+    [{label:'Events',data:labels.map((_,i)=>d[String(i)]||0),borderColor:'#3b86d1',
+      backgroundColor:'rgba(59,134,209,.12)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#3b86d1'}]);
+}
+function renderModelCards(){
+  const best=RESULTS.best_model;
+  document.getElementById('model-cards').innerHTML=
+    ['Logistic Regression','Decision Tree','Random Forest','Neural Network'].map(name=>{
+      const r=RESULTS[name],isBest=name===best;
+      return`<div class="model-card ${isBest?'best':''}">
+        <h3>${name}${isBest?` <span class="best-badge">BEST F1</span>`:''}</h3>
+        <div class="metric-row"><span>Accuracy</span><span class="val c-purple">${r.accuracy}%</span></div>
+        <div class="bar-mini"><div class="bar-fill" style="width:${r.accuracy}%"></div></div>
+        <div class="metric-row"><span>F1-Score</span><span class="val c-green">${r.f1}%</span></div>
+        <div class="bar-mini"><div class="bar-fill" style="width:${r.f1}%"></div></div>
+        <div class="metric-row"><span>Precision</span><span class="val c-yellow">${r.precision}%</span></div>
+        <div class="metric-row"><span>Recall</span><span class="val c-red">${r.recall}%</span></div>
+        <div class="metric-row"><span>AUC-ROC</span><span class="val">${r.auc}%</span></div>
+      </div>`;}).join('');
+  document.getElementById('roc-tabs').innerHTML=
+    ['Logistic Regression','Decision Tree','Random Forest','Neural Network'].map((n,i)=>
+      `<button class="roc-tab ${i===0?'active':''}" onclick="switchROC(this,'${n}')">${n}</button>`).join('');
+}
+async function renderROC(name){
+  const r=await fetch(`/api/roc/${name.replace(/ /g,'_')}`),d=await r.json();
+  const ctx=document.getElementById('chartROC');if(ctx._chart)ctx._chart.destroy();
+  ctx._chart=new Chart(ctx,{type:'line',data:{labels:d.fpr,datasets:[
+    {label:`ROC - ${name}`,data:d.tpr,borderColor:'#3b86d1',backgroundColor:'rgba(59,134,209,.12)',fill:true,tension:.3,pointRadius:0},
+    {label:'Baseline',data:d.fpr,borderColor:'#ff4d6b',borderDash:[5,5],pointRadius:0,fill:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#6b7280'}}},
+    scales:{x:{title:{display:true,text:'False Positive Rate',color:'#6b7280'},ticks:{color:'#6b7280',maxTicksLimit:6},grid:{color:'#e2e8f0'}},
+            y:{title:{display:true,text:'True Positive Rate',color:'#6b7280'},ticks:{color:'#6b7280'},grid:{color:'#e2e8f0'}}}}});
+}
+function switchROC(btn,name){
+  document.querySelectorAll('.roc-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');renderROC(name);
+}
+function renderCM(){
+  if(!RESULTS)return;
+  const name=document.getElementById('cm-select').value,[[tn,fp],[fn,tp]]=RESULTS[name].confusion_matrix;
+  document.getElementById('cm-grid').innerHTML=`
+    <div class="cm-cell cm-tn"><div class="lbl">TN</div><div class="val">${tn}</div></div>
+    <div class="cm-cell cm-fp"><div class="lbl">FP</div><div class="val">${fp}</div></div>
+    <div class="cm-cell cm-fn"><div class="lbl">FN</div><div class="val">${fn}</div></div>
+    <div class="cm-cell cm-tp"><div class="lbl">TP</div><div class="val">${tp}</div></div>`;
+  document.getElementById('cm-legend').innerHTML='TN: Correct No-Buy<br>FP: False Alarm<br>FN: Missed Sale<br>TP: Correct Purchase';
+}
+function renderFI(){
+  if(!RESULTS?.feature_importance)return;
+  const fi=RESULTS.feature_importance,sorted=Object.entries(fi).sort((a,b)=>b[1]-a[1]),max=sorted[0][1];
+  const lbl={total_events:'Total Events',view_count:'View Count',cart_count:'Cart Count',
+    unique_products:'Unique Products',total_spent:'Total Spent',avg_price:'Avg Price',
+    max_price:'Max Price',session_hour:'Session Hour',is_weekend:'Is Weekend',brand_enc:'Brand',cat_enc:'Category'};
+  document.getElementById('fi-chart').innerHTML=sorted.map(([k,v])=>`
+    <div class="fi-row"><div class="fi-name">${lbl[k]||k}</div>
+    <div class="fi-bar-wrap"><div class="fi-bar" style="width:${Math.round(v/max*100)}%"></div></div>
+    <div class="fi-val">${(v*100).toFixed(1)}%</div></div>`).join('');
+}
+
+// SESSION SEARCH
+function fillAndSearch(id){document.getElementById('session-input').value=id;searchSession();}
+
+async function searchSession(){
+  const sid=document.getElementById('session-input').value.trim();
+  if(!sid){
+    alert('Please enter a Session ID');
+    return;
+  }
+
+  document.getElementById('btn-search').disabled=true;
+  document.getElementById('search-loading').style.display='block';
+  document.getElementById('search-error').style.display='none';
+  document.getElementById('session-result').classList.remove('show');
+
+  try{
+    const sdata = await safeFetch(`/api/session/${encodeURIComponent(sid)}`);
+    if(!sdata || sdata.error){
+      showError(sdata?.error || "Session not found");
+      return;
+    }
+
+    const pdata = await safeFetch('/api/predict',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(sdata)
+    });
+
+    if(!pdata || pdata.error){
+      showError(pdata?.error || "Prediction failed");
+      return;
+    }
+
+    renderSessionResult(sdata,pdata);
+
+  }catch(e){
+    showError(e.message);
+  } finally {
+    document.getElementById('btn-search').disabled=false;
+    document.getElementById('search-loading').style.display='none';
+  }
+}
+
+function showError(msg){
+  document.getElementById('search-error').style.display='block';
+  document.getElementById('search-error').innerHTML=
+    `<div class="not-found"><h3>Error</h3><p>${msg}</p></div>`;
+}
+
+function renderSessionResult(s,p){
+  const prob = (p.purchase_probability ?? p.probability ?? 0);
+  const isPurchase = prob >= 50;
+  const timeline=s.event_timeline.map(e=>`<span class="ev-chip ev-${e}">${e}</span>`).join('');
+  const products=s.products.map(pr=>`<tr><td>${pr.product_id}</td><td>${(pr.category_code||'-').substring(0,25)}</td><td>${pr.brand||'-'}</td><td>${pr.price!=null&&!isNaN(pr.price)?Number(pr.price).toFixed(0):'-'}</td></tr>`).join('');
+
+  const insights=[];
+  if(s.view_count>0){
+    const viewLabel = s.view_count === 1 ? 'time' : 'times';
+    insights.push(`Viewed <b>${s.view_count} ${viewLabel}</b> — high browsing engagement detected.`);
+  }
+  if(s.unique_products>0){
+    insights.push(`Browsed <b>${s.unique_products} unique products</b> — actively exploring options.`);
+  }
+  if(s.cart_count>0)insights.push(`Added <b>${s.cart_count}</b> item(s) to cart — strong purchase intent signal.`);
+
+  if(s.total_spent>0){
+    const tag = s.total_spent>300 ? 'High-value session' : 'Session value';
+    insights.push(`${tag} — avg price ${s.avg_price.toFixed(0)}, max ${s.max_price.toFixed(0)}.`);
+  }
+  if(s.is_weekend)insights.push(`Weekend session — users are more likely to complete purchases.`);
+  if(!insights.length)insights.push(`Single-view session with limited engagement detected.`);
+
+  const el=document.getElementById('session-result');
+  el.innerHTML=`<div class="result-grid">
+    <div>
+      <div class="session-summary">
+        <h3>Session — <code style="font-size:.75rem;color:var(--accent);">${s.session_id.substring(0,20)}...</code></h3>
+        <div class="summary-row"><span class="slabel">User ID</span><span class="sval">${s.user_id}</span></div>
+        <div class="summary-row"><span class="slabel">Total Events</span><span class="sval">${s.total_events}</span></div>
+        <div class="summary-row"><span class="slabel">Views</span><span class="sval">${s.view_count}</span></div>
+        <div class="summary-row"><span class="slabel">Cart Adds</span><span class="sval c-yellow">${s.cart_count}</span></div>
+        <div class="summary-row"><span class="slabel">Purchases</span><span class="sval c-green">${s.purchase_count}</span></div>
+        <div class="summary-row"><span class="slabel">Unique Products</span><span class="sval">${s.unique_products}</span></div>
+        <div class="summary-row"><span class="slabel">Total Spent</span><span class="sval">${s.total_spent.toFixed(2)}</span></div>
+        <div class="summary-row"><span class="slabel">Avg Price</span><span class="sval">${s.avg_price.toFixed(2)}</span></div>
+        <div class="summary-row"><span class="slabel">Brand</span><span class="sval">${s.brand}</span></div>
+        <div class="summary-row"><span class="slabel">Category</span><span class="sval">${s.category}</span></div>
+        <div class="summary-row"><span class="slabel">Hour</span><span class="sval">${s.session_hour}:00</span></div>
+        <div class="summary-row"><span class="slabel">Weekend</span><span class="sval">${s.is_weekend?'Yes':'No'}</span></div>
+        <div style="margin-top:.7rem;"><div style="font-size:.72rem;color:var(--muted);font-weight:600;margin-bottom:.4rem;">EVENT TIMELINE</div>
+          <div class="timeline">${timeline}</div></div>
+      </div>
+      <div class="chart-card" style="margin-top:1rem;">
+        <h3>Products in Session</h3>
+        <table class="prod-table">
+          <thead><tr><th>Product ID</th><th>Category</th><th>Brand</th><th>Price</th></tr></thead>
+          <tbody>${products}</tbody></table>
+      </div>
+    </div>
+    <div>
+      <div class="pred-result-card ${isPurchase?'purchased':'not-purchased'}">
+        <div class="pred-header">
+          <div><div class="pred-title">${p.prediction}</div><div class="pred-sub">Based on session behavior analysis</div></div>
+        </div>
+        <div class="prob-circle-wrap">
+          <div class="prob-circle ${isPurchase?'high':'low'}">
+            <span>${prob}%</span><span class="plbl">PROBABILITY</span>
+          </div>
+        </div>
+        <div class="prob-bar-section">
+          <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);">
+            <span>Purchase Likelihood</span><span>${prob}%</span></div>
+          <div class="prob-bar-wrap"><div class="prob-bar ${isPurchase?'high':'low'}" id="animBar" style="width:0%"></div></div>
+        </div>
+        <div class="model-badge">Model: <b>${p.model_used}</b> — Best F1-Score selected</div>
+        <div class="section-title" style="margin-top:1rem;">ML Insights</div>
+        <div class="insights">${insights.map(t=>`<div class="insight-item"><span class="insight-text">${t}</span></div>`).join('')}</div>
+      </div>
+    </div>
+  </div>`;
+  el.classList.add('show');
+  setTimeout(()=>{const b=document.getElementById('animBar');if(b)b.style.width=prob+'%';},120);
+}
+
+document.getElementById('session-input').addEventListener('keydown',e=>{if(e.key==='Enter')searchSession();});
+async function init(){
+  await loadEDA();
+  await loadResults();
+  loadSampleSessions();
+}
+init();
+</script>
+</body>
+</html>
